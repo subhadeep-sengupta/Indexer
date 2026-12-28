@@ -10,18 +10,19 @@ Build a standalone BUIDL indexer (generalizable to any SPL / Token-2022 mint `M`
 
 ## Project state
 - Rust workspace scaffolded (`Cargo.toml`, `compose.yml`, `src/main.rs`, `src/deserialize.rs`)
-- `getSignaturesForAddress` compiles, runs, and deserializes into `RpcResponse<Vec<SignatureInfo>>`
-- `getTransaction` loop wired up; next step is running it and filtering `preTokenBalances`/`postTokenBalances` by mint
+- `getSignaturesForAddress` and `getTransaction` both compile, run, and deserialize into typed structs (`TransactionResult`, `TransactionMeta`, `TokenBalance`, `UiTokenAmount`)
+- Next step: filter `preTokenBalances`/`postTokenBalances` by `BUIDL_MINT` and compute balance deltas per account/owner
 
 ## Concepts I can explain and apply
 - On-chain mint verification: Token-2022, 6 decimals, extensions (`mintCloseAuthority`, `permanentDelegate`, `transferHook`, `metadataPointer`, `tokenMetadata`)
 - Inspecting `getSignaturesForAddress` and `getTransaction` (`preTokenBalances`/`postTokenBalances`)
 - `CloseAccount` omits the mint address from its account keys
 - Filtering `preTokenBalances`/`postTokenBalances` by mint is needed because one tx can touch multiple mints
-- Rust module wiring (`mod deserialize;`) and `serde::Deserialize` (`#[serde(rename = "blockTime")]`, ignoring unknown fields)
+- Rust module wiring (`mod deserialize;`) and `serde::Deserialize` (`#[serde(rename_all = "camelCase")]`, nested structs matching JSON objects/arrays, `Option` for nullable RPC fields)
+- `uiTokenAmount.amount` is a string (not a number) to preserve `u64` precision beyond 53-bit JS/JSON floats; `accountIndex` maps to `accountKeys` while `owner` is the wallet address
 
 ## Shaky or open questions
-- Extracting and decoding `preTokenBalances`/`postTokenBalances` deltas in Rust
+- Computing `preTokenBalances`/`postTokenBalances` deltas in Rust (newly opened / closed accounts)
 - How to handle inactive holders (no txs in last 30 days) during backfill
 
 ## Question scores (recent)
